@@ -12,10 +12,32 @@ function testResume(logger) {
 (:test)
 function testFinish(logger) {
     var w = new Workout(null);
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 10; i++) {
         w.record(100 * i);
-        if (i < 3 && !w.expire(100 * i + 90)) { return false; }
+        if (i < 9 && !w.expire(100 * i + 90)) { return false; }
     }
-    w.record(500);
-    return w.done() && w.untilTime == 0 && w.sets.size() == 4 && w.volume() == 3200000;
+    w.record(1100);
+    return w.done() && w.untilTime == 0 && w.sets.size() == 10 && w.volume() == 7040000;
+}
+
+(:test)
+function testSync(logger) {
+    var w = new Workout(null);
+    var message = {"v"=>1, "type"=>"plan", "id"=>"abc",
+                   "plan"=>[["A",1,500,5,0],["B",1,20000,8,45]]};
+    if (!w.receive(message)) { return false; }
+    w.record(100);
+    if (w.grams != 20000 || w.reps != 8 || w.receive(message)) { return false; }
+    w.record(101);
+    w = new Workout(w.snapshot());
+    var ack = {"v"=>1, "type"=>"ack", "id"=>"abc", "seq"=>1};
+    if (!w.receive(ack) || w.receive(ack) || w.outgoing()["seq"] != 2) { return false; }
+    return w.receive({"v"=>1, "type"=>"ack", "id"=>"abc", "seq"=>2}) && !w.pending();
+}
+
+(:test)
+function testInvalidPlan(logger) {
+    var w = new Workout(null);
+    return !w.receive({"v"=>1, "type"=>"plan", "id"=>"abc",
+                       "plan"=>[["A",25,0,10,90]]}) && w.session == null;
 }

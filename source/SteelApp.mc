@@ -1,3 +1,4 @@
+import Toybox.Communications;
 import Toybox.Application;
 import Toybox.Attention;
 import Toybox.Graphics;
@@ -14,6 +15,13 @@ class SteelApp extends Application.AppBase {
     }
 }
 
+class Transfer extends Communications.ConnectionListener {
+    function initialize() { ConnectionListener.initialize(); }
+    // Transport success alone cannot confirm a database write on iOS.
+    function onComplete() {}
+    function onError() {}
+}
+
 class SteelView extends WatchUi.View {
     var workout;
     var weight = false;
@@ -26,12 +34,35 @@ class SteelView extends WatchUi.View {
         workout.expire(Time.now().value());
     }
 
+    private var retry = new Timer.Timer();
+
+    function sendNext() {
+        retry.stop();
+        if (!workout.pending()) { return; }
+        retry.start(method(:sendNext), 30000, false);
+        try {
+            Communications.transmit(workout.outgoing(), null, new Transfer());
+        } catch (e) {
+            // The persisted record remains queued for the next attempt.
+        }
+    }
+
+    function onPhone(msg as Communications.PhoneAppMessage) as Void {
+        if (workout.receive(msg.data)) {
+            save();
+            sendNext();
+            WatchUi.requestUpdate();
+        }
+    }
+
     function onShow() {
+        Communications.registerForPhoneAppMessages(method(:onPhone));
+        sendNext();
         if (workout.untilTime != 0) { startClock(); }
     }
 
     function startClock() { clock.start(method(:tick), 1000, true); }
-    function onHide() { clock.stop(); }
+    function onHide() { clock.stop(); retry.stop(); }
 
     function tick() {
         if (workout.expire(Time.now().value())) {
@@ -50,6 +81,7 @@ class SteelView extends WatchUi.View {
 
     function selectAction() {
         if (workout.done()) {
+            if (workout.pending()) { sendNext(); return; }
             if (confirmReset) {
                 workout = new Workout(null);
                 confirmReset = false;
@@ -65,11 +97,16 @@ class SteelView extends WatchUi.View {
             if (workout.untilTime != 0) { startClock(); }
         }
         save();
+        sendNext();
         WatchUi.requestUpdate();
     }
 
     private function line(dc, y, font, color, label) {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        if (dc.getTextWidthInPixels(label, font) > 350) { font = Graphics.FONT_XTINY; }
+        while (dc.getTextWidthInPixels(label, font) > 350 && label.length() > 3) {
+            label = label.substring(0, label.length()-3) + "..";
+        }
         dc.drawText(dc.getWidth()/2, y, font, label,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
@@ -84,17 +121,19 @@ class SteelView extends WatchUi.View {
         var small = Graphics.FONT_XTINY;
         dc.setColor(white, Graphics.COLOR_BLACK);
         dc.clear();
-        line(dc, 52, small, green, "S T E E L");
         var count = workout.sets.size();
-        for (var i = 0; i < 4; i++) {
-            dc.setColor(i < count ? green : 0x35404B, Graphics.COLOR_BLACK);
-            dc.fillRectangle(100 + i*56, 83, 48, 6);
-        }
+        var total = workout.totalSets();
+        var title = workout.session == null ? "STEEL" : (workout.pending() ? "SYNC ..." : "IRON");
+        line(dc, 52, small, green, title);
+        dc.setColor(0x35404B, Graphics.COLOR_BLACK);
+        dc.fillRectangle(100, 83, 216, 6);
+        dc.setColor(green, Graphics.COLOR_BLACK);
+        if (count > 0) { dc.fillRectangle(100, 83, 216 * count / total, 6); }
         if (workout.done()) {
-            line(dc, 136, Graphics.FONT_SMALL, white, "4 Sätze fertig");
+            line(dc, 136, Graphics.FONT_SMALL, white, count + " Sätze fertig");
             line(dc, 205, Graphics.FONT_MEDIUM, green, kg(workout.volume()));
             line(dc, 270, small, white, confirmReset ? "Sätze ersetzen?" : "Gesamtvolumen");
-            line(dc, 330, small, green, confirmReset ? "START: Ja" : "START: Neu");
+            line(dc, 330, small, green, workout.pending() ? "START: Sync" : (confirmReset ? "START: Ja" : "START: Neu"));
         } else if (workout.untilTime != 0) {
             var t = workout.untilTime - Time.now().value();
             if (t < 0) { t = 0; }
@@ -104,8 +143,8 @@ class SteelView extends WatchUi.View {
             line(dc, 269, small, white, "Danach Satz " + (count+1));
             line(dc, 328, small, green, "START: Weiter");
         } else {
-            line(dc, 124, Graphics.FONT_SMALL, white, "Bankdrücken");
-            line(dc, 170, small, 0xABBDCF, "Satz " + (count+1) + " / 4");
+            line(dc, 124, Graphics.FONT_SMALL, white, workout.plan[workout.exercise()][0]);
+            line(dc, 170, small, 0xABBDCF, "Satz " + (count+1) + " / " + total);
             line(dc, 221, Graphics.FONT_MEDIUM, weight ? green : white, kg(workout.grams));
             line(dc, 278, Graphics.FONT_SMALL, weight ? white : green, workout.reps + " Wdh.");
             line(dc, 336, small, white, "START: Fertig");
