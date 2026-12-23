@@ -1,0 +1,9 @@
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+  <iq:application entry="SteelFieldApp" id="4b29a6cca39341bfa2e4eff415da08bb"
+      type="datafield" name="@Strings.AppName" launcherIcon="@Drawables.Icon" minApiLevel="5.0.0">
+    <iq:products><iq:product id="fr265"/></iq:products>
+    <iq:permissions><iq:uses-permission id="Communications"/></iq:permissions>
+    <iq:languages><iq:language>deu</iq:language></iq:languages>
+    <iq:barrels/>
+  </iq:application>
+</iq:manifest>
