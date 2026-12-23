@@ -1,0 +1,9 @@
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+  <iq:application entry="SteelApp" id="0e59261337af4f56919107f3b82aa6fb"
+      type="watch-app" name="@Strings.AppName" launcherIcon="@Drawables.Icon" minApiLevel="4.0.0">
+    <iq:products><iq:product id="fr265"/></iq:products>
+    <iq:permissions/>
+    <iq:languages><iq:language>deu</iq:language></iq:languages>
+    <iq:barrels/>
+  </iq:application>
+</iq:manifest>
