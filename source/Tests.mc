@@ -41,3 +41,30 @@ function testInvalidPlan(logger) {
     return !w.receive({"v"=>1, "type"=>"plan", "id"=>"abc",
                        "plan"=>[["A",25,0,10,90]]}) && w.session == null;
 }
+
+(:test)
+function testPageEditing(logger) {
+    var view = new SteelView();
+    view.change(-1);
+    if (view.page != 3) { return false; }
+    var before = view.fields[2][0];
+    view.menu();
+    view.change(1);
+    var restored = new SteelView();
+    view.change(-1);
+    view.backAction();
+    view.change(1);
+    return restored.fields[2][0] == (before+1)%view.labels.size() &&
+           view.page == 0 && view.editing == -1;
+}
+
+(:test)
+function testFreeTraining(logger) {
+    var w = new SteelView().fresh();
+    w.adjust(true,1);
+    w.record(100);
+    w.record(105);
+    if (w.sets.size() != 1 || w.volume() != 25000 || !w.expire(190)) { return false; }
+    w.record(200);
+    return w.sets.size() == 2 && w.untilTime == 290;
+}

@@ -81,7 +81,7 @@ class Workout {
     }
 
     function volume() {
-        var total = 0;
+        var total = 0l;
         for (var i = 0; i < sets.size(); i++) {
             var row = sets[i] as Dictionary;
             total += row["grams"] * row["reps"];

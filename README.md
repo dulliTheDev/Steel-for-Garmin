@@ -1,13 +1,25 @@
-# Steel for Garmin
+# Steel for Garmin 0.3
 
-Lokaler Connect-IQ-Prototyp für die Forerunner 265 (416 × 416). Das Beispieltraining umfasst vier Sätze Bankdrücken, drei Sätze Rudern und drei Sätze Kniebeugen. Die Uhr kann bereits Pläne empfangen und Sätze senden. Die iOS-Integration in Iron und die Aufzeichnung als Garmin-Aktivität fehlen noch.
+Connect-IQ-App für die Forerunner 265. Steel zeichnet eine FIT-Aktivität mit SPORT_TRAINING und SUB_SPORT_STRENGTH_TRAINING auf. Die App hat eigene Datenseiten. Die Garmin-Standardseiten und die automatische Wiederholungserkennung werden nicht übernommen. Steel markiert Satzenden als Runden. Gewichte und Wiederholungen werden nicht als native Garmin-Satztabelle exportiert. Die iOS-Integration steht noch aus.
 
 ## Bedienung
 
-- UP oder DOWN verändert den grünen Wert. MENU (UP halten) wechselt zwischen Wiederholungen und Gewicht in 2,5-kg-Schritten.
-- START speichert den Satz. Während der Pause (im Beispiel 75 oder 90 Sekunden) überspringt START die Restzeit. Bei Ablauf vibriert die Uhr, wenn die App offen ist.
-- BACK verlässt die App. Beim nächsten Start lädt Steel die letzte Einheit und berechnet die restliche Pause anhand der gespeicherten Uhrzeit.
-- Nach dem letzten Satz zeigt Steel das Gesamtvolumen an. Zweimal START ersetzt die Einheit durch eine neue. BACK bricht die Rückfrage ab. Es gibt noch kein Archiv.
+- START beginnt die Aufzeichnung. Ein neuer freier Durchgang umfasst bis zu 100 Sätze. Du kannst jederzeit aufhören. Eine offene Einheit aus der vorherigen Version kann noch den Beispielplan enthalten.
+- BACK/LAP beendet einen Satz und startet die Satzpause (frei 90 Sekunden). Erneutes Drücken überspringt die Pause. Die Aktivitätszeit läuft während der Satzpause weiter.
+- UP und DOWN wechseln zwischen der Satzansicht und drei Datenseiten.
+- Halte UP auf einer Datenseite gedrückt. UP/DOWN wechselt die grün markierte Kennzahl, START geht zum nächsten Feld, BACK beendet die Bearbeitung. Jede Änderung wird sofort lokal gespeichert. In der Satzansicht bearbeitest du auf dieselbe Weise Gewicht und Wiederholungen außerhalb der Satzpause.
+- START während der Aufzeichnung stoppt die Zeit. Mit UP/DOWN Fortsetzen, Speichern oder Verwerfen auswählen und mit START bestätigen. Verwerfen benötigt eine zweite Bestätigung. BACK setzt das Training fort. Bereits an Iron übermittelte Sätze bleiben dort erhalten.
+- Nach dem Speichern die Uhr mit Garmin Connect synchronisieren. Die lokale Satzliste dient der laufenden Einheit und ist kein Archiv.
+
+## Datenseiten
+
+| Seite | Oben | Mitte | Unten |
+|---|---|---|---|
+| 1 | Trainingszeit | Puls | Kalorien |
+| 2 | Durchschnittspuls | Maximalpuls | Uhrzeit |
+| 3 | Sätze | Volumen in kg | Pausentimer |
+
+Alle neun Felder sind frei belegbar. Gewicht und Wiederholungen stehen ebenfalls zur Auswahl. Fehlende Messwerte erscheinen als zwei Striche.
 
 ## Entwicklung
 
@@ -29,7 +41,7 @@ monkeydo bin/Tests.prg fr265 -t
 
 ## Nachrichten für Iron, Version 1
 
-Die iPhone-App muss im Connect IQ Mobile SDK die App-ID `0e592613-37af-4f56-9191-07f3b82aa6fb` verwenden. Die Beispiele zeigen Dictionaries, keine JSON-Strings. Ganzzahlen als 32-Bit-Werte übertragen.
+Für die Beta gilt die separate App-ID `c2d63300-5355-49b3-a254-3f099eb522cc`. Für die reguläre Version gilt Folgendes. Die iPhone-App muss im Connect IQ Mobile SDK die App-ID `0e592613-37af-4f56-9191-07f3b82aa6fb` verwenden. Die Beispiele zeigen Dictionaries, keine JSON-Strings. Ganzzahlen als 32-Bit-Werte übertragen.
 
 ### Trainingsplan vom iPhone
 
@@ -37,7 +49,7 @@ Die iPhone-App muss im Connect IQ Mobile SDK die App-ID `0e592613-37af-4f56-9191
 {"v":1,"type":"plan","id":"session-42","plan":[["Rudern",3,60000,12,75],["Dips",2,0,8,90]]}
 ```
 
-Die Uhr akzeptiert den Plan bei offener App vor dem ersten lokalen Satz. Jede Einheit braucht eine eindeutige ID (1 bis 64 Zeichen). Eine Zeile enthält Name (1 bis 16 Zeichen), Satzzahl, Gewicht in Gramm (0 bis 500000 in 500er-Schritten), Wiederholungen (1 bis 99) und Pause in Sekunden (0 bis 600). Maximal sechs Übungen und insgesamt 24 Sätze. Ungültige Pläne und Änderungen einer laufenden Einheit werden ignoriert. IRON auf dem Display zeigt die Übernahme an. Eine separate Empfangsbestätigung für Pläne gibt es noch nicht.
+Die Uhr akzeptiert den Plan bei offener App vor dem ersten lokalen Satz. Jede Einheit braucht eine eindeutige ID (1 bis 64 Zeichen). Eine Zeile enthält Name (1 bis 16 Zeichen), Satzzahl, Gewicht in Gramm (0 bis 500000 in 500er-Schritten), Wiederholungen (1 bis 99) und Pause in Sekunden (0 bis 600). Maximal sechs Übungen und insgesamt 24 Sätze. Ungültige Pläne und Änderungen einer laufenden Einheit werden ignoriert. Der Übungsname erscheint auf der Satzseite. Eine separate Empfangsbestätigung für Pläne gibt es noch nicht.
 
 ### Satz von der Uhr
 
@@ -51,4 +63,4 @@ Die Nummer seq beginnt bei 1 und läuft über alle Übungen hinweg. completedAt 
 {"v":1,"type":"ack","id":"session-42","seq":1}
 ```
 
-Erst nach dieser Nachricht sendet die Uhr den nächsten offenen Satz. Bei fehlender Bestätigung wiederholt sie den Versand im Vordergrund nach 30 Sekunden und beim nächsten Öffnen. SYNC ... bedeutet, dass mindestens ein Satz aussteht. Solange das der Fall ist, löst START nach Trainingsende einen neuen Sendeversuch aus und die Einheit kann nicht ersetzt werden. Deshalb importierte Pläne nur mit einem Empfänger testen, der Bestätigungen sendet. Lokale Beispielsätze bleiben auf der Uhr.
+Erst nach dieser Nachricht sendet die Uhr den nächsten offenen Satz. Bei fehlender Bestätigung wiederholt sie den Versand im Vordergrund nach 30 Sekunden und beim nächsten Öffnen. Nach Trainingsende zeigt „Sync offen“ ausstehende Bestätigungen an. Solange das der Fall ist, löst START nach Trainingsende einen neuen Sendeversuch aus und die Einheit kann nicht ersetzt werden. Deshalb importierte Pläne nur mit einem Empfänger testen, der Bestätigungen sendet. Lokale Beispielsätze bleiben auf der Uhr.
