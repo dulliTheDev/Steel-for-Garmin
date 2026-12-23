@@ -1,4 +1,4 @@
-# Steel for Garmin 0.3
+# Steel for Garmin 0.4
 
 Connect-IQ-App für die Forerunner 265. Steel zeichnet eine FIT-Aktivität mit SPORT_TRAINING und SUB_SPORT_STRENGTH_TRAINING auf. Die App hat eigene Datenseiten. Die Garmin-Standardseiten und die automatische Wiederholungserkennung werden nicht übernommen. Steel markiert Satzenden als Runden. Gewichte und Wiederholungen werden nicht als native Garmin-Satztabelle exportiert. Die iOS-Integration steht noch aus.
 
@@ -6,20 +6,21 @@ Connect-IQ-App für die Forerunner 265. Steel zeichnet eine FIT-Aktivität mit S
 
 - START beginnt die Aufzeichnung. Ein neuer freier Durchgang umfasst bis zu 100 Sätze. Du kannst jederzeit aufhören. Eine offene Einheit aus der vorherigen Version kann noch den Beispielplan enthalten.
 - BACK/LAP beendet einen Satz und startet die Satzpause (frei 90 Sekunden). Erneutes Drücken überspringt die Pause. Die Aktivitätszeit läuft während der Satzpause weiter.
-- UP und DOWN wechseln zwischen der Satzansicht und drei Datenseiten.
-- Halte UP auf einer Datenseite gedrückt. UP/DOWN wechselt die grün markierte Kennzahl, START geht zum nächsten Feld, BACK beendet die Bearbeitung. Jede Änderung wird sofort lokal gespeichert. In der Satzansicht bearbeitest du auf dieselbe Weise Gewicht und Wiederholungen außerhalb der Satzpause.
+- UP und DOWN wechseln zwischen der Satzansicht und deinen Datenseiten. Ohne eigene Seiten bleibt die Satzansicht sichtbar.
+- Halte UP auf der Satzansicht gedrückt und wähle „Satz ändern“, um Gewicht und Wiederholungen außerhalb der Satzpause anzupassen. Mit UP/DOWN ändern und mit START weitergehen.
 - START während der Aufzeichnung stoppt die Zeit. Mit UP/DOWN Fortsetzen, Speichern oder Verwerfen auswählen und mit START bestätigen. Verwerfen benötigt eine zweite Bestätigung. BACK setzt das Training fort. Bereits an Iron übermittelte Sätze bleiben dort erhalten.
 - Nach dem Speichern die Uhr mit Garmin Connect synchronisieren. Die lokale Satzliste dient der laufenden Einheit und ist kein Archiv.
 
 ## Datenseiten
 
-| Seite | Oben | Mitte | Unten |
-|---|---|---|---|
-| 1 | Trainingszeit | Puls | Kalorien |
-| 2 | Durchschnittspuls | Maximalpuls | Uhrzeit |
-| 3 | Sätze | Volumen in kg | Pausentimer |
+Bei der ersten Installation gibt es nur die Trainingsansicht. Aus 0.3 übernimmt Steel nur Seiten, deren Felder von der damaligen Standardbelegung abweichen.
 
-Alle neun Felder sind frei belegbar. Gewicht und Wiederholungen stehen ebenfalls zur Auswahl. Fehlende Messwerte erscheinen als zwei Striche.
+1. UP lange drücken und „Neue Seite“ mit START auswählen.
+2. Mit UP/DOWN ein, zwei oder drei Felder wählen und START drücken.
+3. Pro Feld eine Kennzahl wählen. START bestätigt die Auswahl und speichert nach dem letzten Feld die Seite. BACK bricht den Entwurf ab.
+4. Zum Ändern auf die gewünschte Seite wechseln, UP gedrückt halten und „Bearbeiten“, „Verschieben“ oder „Löschen“ wählen. Zum Löschen erneut mit START bestätigen. Verschieben ist ab zwei Seiten möglich.
+
+Bis zu zehn eigene Seiten sind möglich. Zur Auswahl stehen Trainingszeit, aktueller Puls, Kalorien, Durchschnittspuls, Maximalpuls, Uhrzeit, Sätze, Volumen, Pausentimer, Wiederholungen und Gewicht. Fehlende Messwerte erscheinen als zwei Striche.
 
 ## Entwicklung
 

@@ -35,7 +35,7 @@ class SteelView extends WatchUi.View {
     var choice = 0;
     var confirmDiscard = false;
     var warning = null;
-    var fields = [[0,1,2],[3,4,5],[6,7,8]];
+    var pages;
     var labels = ["Trainingszeit","Puls","Kalorien","Puls Ø","Puls max.",
                   "Uhrzeit","Sätze","Volumen kg","Pause","Wdh.","Gewicht kg"];
     private var clock = new Timer.Timer();
@@ -64,8 +64,7 @@ class SteelView extends WatchUi.View {
             if (!finished) { workout = fresh(); }
         }
         workout.expire(Time.now().value());
-        var custom = Storage.getValue("screens-v1");
-        if (custom != null) { fields = custom; }
+        pages = new Pages(Storage.getValue("screens-v2"), Storage.getValue("screens-v1"), labels.size());
     }
 
     function save() {
@@ -168,9 +167,17 @@ class SteelView extends WatchUi.View {
 
     function selectAction() {
         warning = null;
-        if (editing >= 0) {
+        if (!pages.mode.equals("closed")) {
+            var selected = pages.selectPage(page);
+            if (selected < 0) { editing = 0; }
+            else { page = selected; }
+            if (pages.dirty) {
+                Storage.setValue("screens-v2", pages.rows);
+                pages.dirty = false;
+            }
+        } else if (editing >= 0) {
             editing++;
-            if (editing >= (page == 0 ? 2 : 3)) { editing = -1; }
+            if (editing >= 2) { editing = -1; }
         } else if (finished) {
             if (workout.pending()) { sendNext(); return; }
             workout = fresh();
@@ -187,6 +194,7 @@ class SteelView extends WatchUi.View {
 
     function backAction() {
         warning = null;
+        if (!pages.mode.equals("closed")) { pages.cancel(); return true; }
         if (editing >= 0) { editing = -1; return true; }
         if (recording == null) { return false; }
         if (paused) {
@@ -211,21 +219,58 @@ class SteelView extends WatchUi.View {
         warning = null;
         if (finished || confirmDiscard) { return; }
         if (paused) { choice = (choice+3+delta)%3; }
-        else if (editing < 0) { page = (page+4+delta)%4; }
-        else if (page == 0) {
+        else if (!pages.mode.equals("closed")) { pages.change(delta); }
+        else if (editing < 0) {
+            var n = pages.rows.size()+1;
+            page = (page+n+delta)%n;
+        } else {
             workout.adjust(editing == 0, -delta);
             save();
-        } else {
-            var row = fields[page-1];
-            row[editing] = (row[editing]+labels.size()+delta)%labels.size();
-            Storage.setValue("screens-v1", fields);
         }
     }
 
     function menu() {
-        if (finished || paused) { return; }
-        if (page == 0 && (workout.done() || workout.untilTime != 0)) { return; }
-        editing = editing < 0 ? 0 : -1;
+        if (finished || paused || warning != null) { return; }
+        if (editing >= 0) { editing = -1; return; }
+        if (!pages.mode.equals("closed")) { pages.cancel(); return; }
+        pages.open(page, !workout.done() && workout.untilTime == 0);
+    }
+
+    function drawEditor(dc) {
+        var mode = pages.mode;
+        var pos = pages.cursor;
+        var tiny = Graphics.FONT_XTINY;
+        var title = page == 0 ? "Datenseiten" : "Seite "+page;
+        var value = "";
+        var hint = "START: OK";
+        if (mode.equals("menu")) {
+            value = pages.options[pos];
+            var n = pages.options.size();
+            if (n > 1) {
+                line(dc,270,tiny,MUTED,pages.options[(pos+1)%n]);
+                if (n > 2) { line(dc,131,tiny,MUTED,pages.options[(pos+n-1)%n]); }
+            }
+        } else if (mode.equals("layout")) {
+            title = "Layout";
+            value = pos == 0 ? "1 Feld" : (pos+1)+" Felder";
+            line(dc,269,tiny,MUTED,"UP / DOWN");
+        } else if (mode.equals("field")) {
+            title = "Feld "+(pages.slot+1)+" / "+pages.count;
+            value = labels[pos];
+            line(dc,270,tiny,MUTED,labels[(pos+1)%labels.size()]);
+            line(dc,131,tiny,MUTED,labels[(pos+labels.size()-1)%labels.size()]);
+            if (pages.slot+1 == pages.count) { hint = "Speichern: START"; }
+        } else if (mode.equals("move")) {
+            value = "Position "+(pos+1);
+            hint = "START: OK";
+        } else {
+            value = "Löschen?";
+            hint = "START: Ja";
+            line(dc,270,tiny,MUTED,"BACK: Nein");
+        }
+        line(dc,70,tiny,MUTED,title);
+        line(dc,200,Graphics.FONT_SMALL,GREEN,value);
+        line(dc,329,tiny,Graphics.COLOR_WHITE,hint);
     }
 
     function rest() {
@@ -294,18 +339,24 @@ class SteelView extends WatchUi.View {
             }
             return;
         }
-        for (var j=0; j<4; j++) {
-            dc.setColor(j==page ? GREEN : 0x455362,Graphics.COLOR_BLACK);
-            dc.fillCircle(175+j*22,24,5);
+        if (!pages.mode.equals("closed")) { drawEditor(dc); return; }
+        var size = pages.rows.size();
+        if (size > 0) {
+            for (var j=0; j<=size; j++) {
+                dc.setColor(j==page ? GREEN : 0x455362,Graphics.COLOR_BLACK);
+                dc.fillCircle(208-size*8+j*16,26,4);
+            }
         }
         var info = Activity.getActivityInfo();
         if (page > 0) {
-            for (var k=0; k<3; k++) {
-                var id = fields[page-1][k];
-                line(dc,61+k*103,tiny,editing==k ? GREEN : MUTED,labels[id]);
-                line(dc,108+k*103,mid,editing==k ? GREEN : white,metric(id,info));
+            var row = pages.rows[page-1];
+            var n = row.size();
+            for (var k=0; k<n; k++) {
+                var id = row[k];
+                var y = 208+(2*k-n+1)*(n == 2 ? 72 : 54);
+                line(dc,y-28,tiny,MUTED,labels[id]);
+                line(dc,y+22,n == 3 ? mid : Graphics.FONT_LARGE,white,metric(id,info));
             }
-            if (editing>=0) { line(dc,367,tiny,GREEN,"START: OK"); }
             return;
         }
         var active = recording != null;

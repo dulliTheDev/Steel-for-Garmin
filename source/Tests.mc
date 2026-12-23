@@ -43,22 +43,6 @@ function testInvalidPlan(logger) {
 }
 
 (:test)
-function testPageEditing(logger) {
-    var view = new SteelView();
-    view.change(-1);
-    if (view.page != 3) { return false; }
-    var before = view.fields[2][0];
-    view.menu();
-    view.change(1);
-    var restored = new SteelView();
-    view.change(-1);
-    view.backAction();
-    view.change(1);
-    return restored.fields[2][0] == (before+1)%view.labels.size() &&
-           view.page == 0 && view.editing == -1;
-}
-
-(:test)
 function testFreeTraining(logger) {
     var w = new SteelView().fresh();
     w.adjust(true,1);
@@ -67,4 +51,47 @@ function testFreeTraining(logger) {
     if (w.sets.size() != 1 || w.volume() != 25000 || !w.expire(190)) { return false; }
     w.record(200);
     return w.sets.size() == 2 && w.untilTime == 290;
+}
+
+(:test)
+function testPageEditing(logger) {
+    var p = new Pages(null,null,11);
+    if (p.rows.size() != 0) { return false; }
+    p.open(0,true);
+    p.selectPage(0);
+    p.change(1);
+    p.selectPage(0);
+    p.change(1);
+    p.selectPage(0);
+    if (p.rows.size() != 0 || p.selectPage(0) != 1) { return false; }
+    if (p.rows[0].size() != 2 || p.rows[0][0] != 1) { return false; }
+    p.open(1,true);
+    p.selectPage(1);
+    p.change(-1);
+    p.selectPage(1);
+    p.change(1);
+    p.cancel();
+    if (p.rows[0].size() != 2 || p.rows[0][0] != 1) { return false; }
+    p.open(1,true);
+    p.change(1);
+    p.selectPage(1);
+    return p.rows.size() == 1 && p.selectPage(1) == 0 && p.rows.size() == 0;
+}
+
+(:test)
+function testPageMigration(logger) {
+    var old = [[0,1,2],[4,2,1],[6,7,8]];
+    var migrated = new Pages(null,old,11);
+    var cleared = new Pages([],old,11);
+    return migrated.rows.size() == 1 && migrated.rows[0][0] == 4 && cleared.rows.size() == 0;
+}
+
+(:test)
+function testReorder(logger) {
+    var p = new Pages([[1],[2],[3]],null,11);
+    p.open(1,true);
+    p.change(1);
+    p.selectPage(1);
+    p.change(-1);
+    return p.selectPage(1) == 3 && p.rows[0][0] == 2 && p.rows[2][0] == 1;
 }
